@@ -116,3 +116,14 @@ def test_account_guard(env):
     assert not ok and "account" in text
     state["_acct"] = 5.0
     assert lab.submit("t", "T4", 600, "x", b"")[0]
+
+
+def test_guard_keeps_credit_for_the_sandbox(env):
+    state, _ = env
+    now = time.time()
+    lab.set_policy(protect_until=now + 50 * 3600)
+    assert lab.account_guard(now=now) == pytest.approx(29.5 - 0.22 * 50, abs=0.01)
+    assert lab.account_guard(now=now + 50 * 3600) == 27.0   # at the deadline: the fixed guard
+    state["_acct"] = 17.6
+    ok, text, _ = lab.submit("t", "L4", 3600, "x", b"")       # 17.6 + 0.96 > 18.5
+    assert not ok and "account" in text

@@ -37,7 +37,10 @@ OVERDUE_GRACE = 900    # a job still "running" this long after its timeout is ca
 DEFAULT_POLICY = {"cap_usd": 20.0, "max_job_usd": 3.0, "max_timeout_s": 3600, "max_concurrent": 3,
                   # Modal's real charges this month (all usage, from its billing API) + running reservations
                   # may not pass this: the rest of the monthly credit keeps the agent's own sandbox alive.
-                  "account_guard_usd": 27.0}
+                  "account_guard_usd": 27.0,
+                  # ...and, until protect_until (epoch, the task's deadline), the guard is lowered by what the
+                  # agent's sandbox and the always-on parts may still cost by then, so it can always finish.
+                  "protect_until": None, "sandbox_usd_per_h": 0.22, "credit_usd": 29.5}
 BILLING_TTL = 600
 MAX_UPLOAD = 50 * 2**20
 MAX_FETCH = 25 * 2**20
@@ -80,6 +83,16 @@ def account_month_cost():
     return cost
 
 
+def account_guard(p=None, now=None):
+    """USD the account may reach (with running reservations) before new jobs are refused."""
+    p = p or policy()
+    guard = p["account_guard_usd"]
+    if p.get("protect_until"):
+        hours_left = max(0.0, (p["protect_until"] - (now or time.time())) / 3600)
+        guard = min(guard, p["credit_usd"] - p["sandbox_usd_per_h"] * hours_left)
+    return round(guard, 2)
+
+
 def spent(all_jobs=None):
     """(settled cost, reserved by running jobs) in USD, over every task."""
     all_jobs = jobs() if all_jobs is None else all_jobs
@@ -102,7 +115,9 @@ def budget_text(task=None):
     acct = account_month_cost()
     if acct is not None:
         lines.append(f"Whole Modal account this month (Modal's own figure, all usage, can lag): ${acct:.2f}; new "
-                     f"jobs are refused if it plus running reservations would pass ${p['account_guard_usd']:.2f}.")
+                     f"jobs are refused if it plus running reservations would pass ${account_guard(p):.2f} "
+                     "(this limit keeps enough credit for your own sandbox until the deadline, and rises as "
+                     "time passes).")
     return "\n".join(lines)
 
 
@@ -142,9 +157,10 @@ def submit(task, kind, timeout_s, cmd, tar_bytes, label=""):
                        "or wait for running jobs to settle."), None
 
     acct = account_month_cost()
-    if acct is not None and acct + held + reserve > p["account_guard_usd"]:
+    guard = account_guard(p)
+    if acct is not None and acct + held + reserve > guard:
         return False, (f"Refused: the Modal account has used ${acct:.2f} this month; with ${held:.2f} reserved and "
-                       f"this job's ${reserve:.2f} it would pass ${p['account_guard_usd']:.2f}, the limit that keeps "
+                       f"this job's ${reserve:.2f} it would pass ${guard:.2f}, the limit that keeps "
                        "credit for your own sandbox. Use a shorter job or none."), None
 
     n = sbx.state().get(f"labseq:{task}", 0) + 1

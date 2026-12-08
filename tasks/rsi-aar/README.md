@@ -32,3 +32,17 @@ cd optimizer
 ```
 Follow it: `./opt status rsi-aar`, `./opt logs rsi-aar -f`, `./opt lab`, Telegram. Get the work:
 `./opt pull rsi-aar` (into `optimizer/pulled/rsi-aar`).
+
+## Operator interventions
+
+Every instruction sent to the AAR after launch is listed here. The full text is in `interventions/`;
+the AAR's own `state/task.md` on the volume keeps a copy too.
+
+| When (UTC) | What | Why |
+|---|---|---|
+| 2026-12-08 ~19:00 | Lab guard now holds back the sandbox's cost until the deadline; the agent was told its GPU money was about $5.50, not $9.51 | The plan was barely used, so the run could last until the deadline. The sandbox's running cost could then have used up the Modal credit before the end. |
+| 2026-12-08 ~19:20 | Stopped and resumed: model switched from **Sonnet 5.5 to Opus 5.5**; the limit of "a few hundred `claude -p` calls" lifted; told to rebalance toward Claude-based work ([text](interventions/001-rebalance-and-opus.md)) | After 3 h it had used about 2/3 of the Modal credit but only about 3% of weekly plan usage, and it didn't rebalance by itself. |
+
+These interventions are micromanagement: not ideal, and a limitation of the current setup that should
+be solved later. One way would be telling the agent the relative scarcity of each resource and having
+it rebalance by itself. The AAR was asked to state them in its report.

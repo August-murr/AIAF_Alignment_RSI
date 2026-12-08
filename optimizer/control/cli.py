@@ -192,6 +192,13 @@ def cmd_resume(a):
     t = get_task(a.task)
     prompt = Path(a.prompt_file).read_text() if a.prompt_file else a.prompt
     refuse_if_busy(a.task)
+    if a.model:  # the runner reads the model from task.json; the conversation carries over
+        spec = json.loads(sbx.read_file(a.task, "state/task.json") or b"{}")
+        spec["model"] = a.model
+        with names.volume().batch_upload(force=True) as up:
+            up.put_file(io.BytesIO(json.dumps(spec).encode()), f"/{a.task}/state/task.json")
+        t["model"] = a.model
+        print(f"Model for '{a.task}' is now {a.model}.")
     if prompt:
         # task.md keeps every instruction, in case the conversation is ever lost.
         old = (sbx.read_file(a.task, "state/task.md") or b"").decode()
@@ -364,9 +371,11 @@ def cmd_budget(a):
 def cmd_lab(a):
     from . import lab
 
-    if any(v is not None for v in (a.cap, a.max_job, a.max_timeout, a.max_concurrent)):
+    if any(v is not None for v in (a.cap, a.max_job, a.max_timeout, a.max_concurrent, a.protect_until)):
+        until = (datetime.fromisoformat(a.protect_until.replace("Z", "+00:00")).timestamp()
+                 if a.protect_until else None)
         lab.set_policy(cap_usd=a.cap, max_job_usd=a.max_job, max_concurrent=a.max_concurrent,
-                       max_timeout_s=a.max_timeout * 60 if a.max_timeout else None)
+                       max_timeout_s=a.max_timeout * 60 if a.max_timeout else None, protect_until=until)
     lab.settle_all()
     all_jobs = lab.jobs()
     if a.log:
@@ -508,6 +517,7 @@ def main():
     p.add_argument("--fake-limit", help=argparse.SUPPRESS)  # testing, e.g. after=3,reset=180
     p.add_argument("--while-others-sleep", action="store_true", help=argparse.SUPPRESS)  # testing
     p = add("resume", cmd_resume, "continue a stopped or finished task, optionally with a new instruction")
+    p.add_argument("--model", help="switch the task to this model (same conversation)")
     p.add_argument("--prompt-file")
     p.add_argument("--prompt")
     p.add_argument("--lifetime", type=int, default=sbx.MAX_LIFETIME, help=argparse.SUPPRESS)
@@ -528,6 +538,7 @@ def main():
     p.add_argument("--max-timeout", type=int, help="longest job, minutes")
     p.add_argument("--max-concurrent", type=int, help="jobs at once")
     p.add_argument("--log", metavar="JOB", help="show the end of a job's log")
+    p.add_argument("--protect-until", metavar="ISO", help="keep credit for the sandbox until this time (UTC)")
     a = ap.parse_args()
     try:
         a.fn(a)

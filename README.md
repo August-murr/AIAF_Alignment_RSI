@@ -81,4 +81,6 @@ The optimizer's design, tests and pitfalls: [`optimizer/README.md`](optimizer/RE
 
 ## Status
 
-Launched 2026-12-08 at about 15:50 UTC.
+- Launched 2026-12-08 at about 15:50 UTC on Sonnet 5.5.
+- Switched to Opus 5.5 at about 19:20 UTC, after the operator stepped in to rebalance resources: see
+  [Operator interventions](tasks/rsi-aar/README.md#operator-interventions).
