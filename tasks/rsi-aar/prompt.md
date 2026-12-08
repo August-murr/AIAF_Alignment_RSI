@@ -1,0 +1,2 @@
+Your task is described in TASK.md in your working directory. The hackathon's page is hackathon.md and the organisers' problem statement is challenge.md. Read all three and PROGRESS.md, run `agentctl budget` and `agentctl lab help`, then start.
+Work autonomously: choose your project, research, run experiments, write, review your own work critically, improve, and repeat until the budget runs out and you are told to wrap up.
