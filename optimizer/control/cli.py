@@ -371,11 +371,12 @@ def cmd_budget(a):
 def cmd_lab(a):
     from . import lab
 
-    if any(v is not None for v in (a.cap, a.max_job, a.max_timeout, a.max_concurrent, a.protect_until)):
+    if any(v is not None for v in (a.cap, a.max_job, a.max_timeout, a.max_concurrent, a.protect_until, a.sandbox_rate)):
         until = (datetime.fromisoformat(a.protect_until.replace("Z", "+00:00")).timestamp()
                  if a.protect_until else None)
         lab.set_policy(cap_usd=a.cap, max_job_usd=a.max_job, max_concurrent=a.max_concurrent,
-                       max_timeout_s=a.max_timeout * 60 if a.max_timeout else None, protect_until=until)
+                       max_timeout_s=a.max_timeout * 60 if a.max_timeout else None, protect_until=until,
+                       sandbox_usd_per_h=a.sandbox_rate)
     lab.settle_all()
     all_jobs = lab.jobs()
     if a.log:
@@ -539,6 +540,7 @@ def main():
     p.add_argument("--max-concurrent", type=int, help="jobs at once")
     p.add_argument("--log", metavar="JOB", help="show the end of a job's log")
     p.add_argument("--protect-until", metavar="ISO", help="keep credit for the sandbox until this time (UTC)")
+    p.add_argument("--sandbox-rate", type=float, metavar="USD", help="USD per hour kept back for the sandbox until then")
     a = ap.parse_args()
     try:
         a.fn(a)

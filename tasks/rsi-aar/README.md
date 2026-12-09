@@ -17,7 +17,7 @@ before anything is submitted.
 | Resource | Limit | Enforced by |
 |---|---|---|
 | Claude plan | Pause at 80% of each 5-hour window; the run **ends** at 40% weekly | Runner (`./opt budget`, `--final-week`) |
-| Lab: Modal GPU or CPU jobs (`agentctl lab`) | $20 in total, at most $3 and 60 min per job, 3 jobs at once, T4/L4/cpu only | Lab endpoint, ledger in the Modal Dict (`./opt lab`) |
+| Lab: Modal GPU or CPU jobs (`agentctl lab`) | $20 in total ($25 after intervention 2), at most $3 and 60 min per job, 3 jobs at once, T4/L4/cpu only | Lab endpoint, ledger in the Modal Dict (`./opt lab`) |
 | Agent sandbox | 1 CPU, 2 GiB, about $0.19 an hour while running | Modal Sandbox size |
 | Modal account | $30 monthly credit, no card | Lab refuses jobs when Modal's real monthly charges (billing API) plus reservations would pass $27 |
 
@@ -42,6 +42,7 @@ the AAR's own `state/task.md` on the volume keeps a copy too.
 |---|---|---|
 | 2026-12-08 ~19:00 | Lab guard now holds back the sandbox's cost until the deadline; the agent was told its GPU money was about $5.50, not $9.51 | The plan was barely used, so the run could last until the deadline. The sandbox's running cost could then have used up the Modal credit before the end. |
 | 2026-12-08 ~19:20 | Stopped and resumed: model switched from **Sonnet 5.5 to Opus 5.5**; the limit of "a few hundred `claude -p` calls" lifted; told to rebalance toward Claude-based work ([text](interventions/001-rebalance-and-opus.md)) | After 3 h it had used about 2/3 of the Modal credit but only about 3% of weekly plan usage, and it didn't rebalance by itself. |
+| 2026-12-09 ~07:45 | Answered its question about the GPU guard (it had stopped to wait overnight): lab budget raised from $20.50 to **$25**; the sandbox hold-back lowered from $0.22/h to $0.15/h (about $3.50 of job room at once, rising $0.15/h); told to keep using the plan (18% of 40% weekly used) and not to block on operator questions ([text](interventions/002-more-gpu-and-keep-going.md)) | The guard grew only about as fast as the sandbox spent, so no GPU job could start, and $2.49 of the lab budget was stuck. The sandbox cost less than assumed, and about $10 of credit was left. The agent stopped for about 3 h waiting for an answer while the operator slept. |
 
 These interventions are micromanagement: not ideal, and a limitation of the current setup that should
 be solved later. One way would be telling the agent the relative scarcity of each resource and having

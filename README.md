@@ -22,7 +22,7 @@ verifies everything afterwards, and nothing is submitted without that review.
 | Resource | Limit | Enforced by |
 |---|---|---|
 | Claude Pro plan | Pause at 80% of each 5-hour window; the run **ends** at 40% weekly usage (shared with the operator's own use) | The runner reads Claude Code's usage reports (`./opt budget`, `--final-week`) |
-| Modal lab jobs | $20, at most $3 and 60 min per job, 3 at once, T4/L4/cpu only | The lab endpoint on Modal, with a ledger the AAR can't write (`./opt lab`) |
+| Modal lab jobs | $20 ($25 after intervention 2), at most $3 and 60 min per job, 3 at once, T4/L4/cpu only | The lab endpoint on Modal, with a ledger the AAR can't write (`./opt lab`) |
 | Modal account | $30 monthly credit, no card | New lab jobs are refused when Modal's real monthly charges (billing API) plus reservations would pass $27, so the AAR's sandbox keeps running |
 | Wall clock | Wrap-up at 2026-12-10 23:00 UTC at the latest | Runner deadline |
 
@@ -84,3 +84,5 @@ The optimizer's design, tests and pitfalls: [`optimizer/README.md`](optimizer/RE
 - Launched 2026-12-08 at about 15:50 UTC on Sonnet 5.5.
 - Switched to Opus 5.5 at about 19:20 UTC, after the operator stepped in to rebalance resources: see
   [Operator interventions](tasks/rsi-aar/README.md#operator-interventions).
+- 2026-12-09 at about 07:45 UTC: resumed after waiting overnight on a question to the operator. Lab budget
+  raised to $25 and the agent told to keep using the plan (intervention 2).
