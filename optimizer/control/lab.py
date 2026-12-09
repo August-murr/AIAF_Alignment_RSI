@@ -114,10 +114,13 @@ def budget_text(task=None):
              f"; each job is also charged {BOOT_ALLOWANCE}s for starting."]
     acct = account_month_cost()
     if acct is not None:
+        rising = p.get("protect_until") and p["protect_until"] > time.time()
         lines.append(f"Whole Modal account this month (Modal's own figure, all usage, can lag): ${acct:.2f}; new "
-                     f"jobs are refused if it plus running reservations would pass ${account_guard(p):.2f} "
-                     "(this limit keeps enough credit for your own sandbox until the deadline, and rises as "
-                     "time passes).")
+                     f"jobs are refused if it plus running reservations would pass ${account_guard(p):.2f} " +
+                     ("(this limit keeps enough credit for your own sandbox until the deadline, and rises as "
+                      "time passes)." if rising else
+                      "(a fixed limit: the credit above it is kept for your own sandbox, and your sandbox's "
+                      "running cost counts against it, so the room shrinks while you run)."))
     return "\n".join(lines)
 
 
