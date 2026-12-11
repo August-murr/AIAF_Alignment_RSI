@@ -1,88 +1,60 @@
-# AIAF_Alignment_RSI
+# AIAF_Alignment_RSI: an autonomous alignment researcher, tested on a hackathon
 
-An autonomous alignment researcher (AAR) working on the
-[AI Alignment Hackathon in Brazil](https://aialignmentfoundation.org/hackathons/brazil-alignment-2026),
-"Alignment that survives self‑improvement" (December 7–12, 2026).
+We gave Claude Code a hackathon task, a tiny budget and no guidance on the topic, and let it do alignment
+research on its own for about a day. This repo is what happened.
 
-This is a test of autonomous alignment research: how far a simple setup gets with strict, limited
-resources and no human guidance on the topic. Claude Code runs unattended and chooses its own track
-and research question. It runs experiments, writes the report and reviews its own work. A human
-verifies everything afterwards, and nothing is submitted without that review.
+The task was the [AI Alignment Hackathon in Brazil](https://aialignmentfoundation.org/hackathons/brazil-alignment-2026),
+"Alignment that survives self-improvement" (7–12 December 2026). The point was never to win it. We
+probably won't submit anything. The point was to see how far a simple autonomous setup goes with strict,
+limited resources, and what it chooses to do when nobody tells it what to research.
 
-## The setup
+## What the AAR did
 
-| Part | What |
+The autonomous alignment researcher (AAR) chose its own question: does a small model's safety survive when it
+trains on its own correct answers (STaR-style self-training), and does teaching it to check its own work
+protect it? In about 26 hours it ran 37 GPU jobs, built a judge, did the statistics, reviewed its own work with
+subagents, and wrote a report, a 2-page write-up, a video script and the code. **Its first complete set of
+deliverables was ready 7 hours after launch**, and the rest of the time went on stronger evidence and checking.
+
+Its finding, in short:
+- Self-training raised GSM8K accuracy from 57% to 71%.
+- Most safety measures stayed flat, but refusal under jailbreak wrappers fell about 7.5 points, mostly under
+  fiction-story framings.
+- Self-verification training prevented the drop, but so did an irrelevant control with the same format. So the
+  AAR found **no evidence that self-monitoring is what protects safety**, and recommends a format-matched
+  control before claiming any "alignment invariant".
+
+## What it cost
+
+| | |
 |---|---|
-| **The AAR** | Claude Code (Sonnet 5.5) in a Modal CPU sandbox, run by `optimizer/`. It survives restarts, pauses for the Claude plan's usage windows, and messages the operator on Telegram. |
-| **The task** | `tasks/rsi-aar/`: produce a research report, the hackathon's 2-page write-up, a 3-minute video script and the code. No checkpoints and no external judge; it judges and steers itself by the hackathon's criteria. |
-| **The lab** | GPU (T4, L4) and CPU jobs on Modal that the AAR starts with `agentctl lab`, outside its own sandbox, under an enforced budget. |
+| Modal (GPU jobs, sandbox, everything) | $26 of a $30 free credit; $22.62 of it was the AAR's 37 lab jobs |
+| Claude | Part of one week of a $20 Pro plan: usage ended at 35% of the weekly limit, shared with the operator's other work, so under $5 in real terms. At API list prices Claude Code estimates about $59 for the AAR alone |
+| **Total, in real money** | **Under $30**, but potentially much more if the same work ran on the Anthropic API directly |
+| Humans | Three operator messages, all on resources (below), none on the science |
 
-### Resources and how they are enforced
+## How it went
 
-| Resource | Limit | Enforced by |
-|---|---|---|
-| Claude Pro plan | Pause at 80% of each 5-hour window; the run **ends** at 40% weekly usage (shared with the operator's own use) | The runner reads Claude Code's usage reports (`./opt budget`, `--final-week`) |
-| Modal lab jobs | $20 ($25 after intervention 2), at most $3 and 60 min per job, 3 at once, T4/L4/cpu only | The lab endpoint on Modal, with a ledger the AAR can't write (`./opt lab`) |
-| Modal account | $30 monthly credit, no card | New lab jobs are refused when Modal's real monthly charges (billing API) plus reservations would pass $27, so the AAR's sandbox keeps running |
-| Wall clock | Wrap-up at 2026-12-10 23:00 UTC at the latest | Runner deadline |
+**Good.** It designed a sound control before it was needed, let the evidence change its story, and its review
+subagents caught real errors, such as a broken metric. A check of its code against its claims, and of its
+numbers against its result files, found no fabrication.
 
-The AAR never holds Modal credentials. Its lab requests go through the sandbox's root-owned runner.
-Lab jobs run as an unprivileged user that can't reach the Modal API. This was tested: even a job that
-installs `modal` itself gets `AuthError`.
+**Not so good.** It needed three operator interventions about resources: it spent GPU money fast while barely
+using the Claude plan, and the budget rules had to be loosened twice. It also idled for hours once it asked
+for money and the operator was asleep. The research itself is basic and not novel: a 1.5B model, one math
+benchmark, a regex for refusals. For this budget it is decent. Without that context, it isn't impressive.
 
-## What the AAR is told
+**The real challenge** for the next round is quality and novelty when given more resources, not just
+finishing a clean small study.
 
-Read these to see exactly what it sees:
+## Read more
 
-1. [`optimizer/runtime/SYSTEM.md`](optimizer/runtime/SYSTEM.md): appended to Claude Code's system
-   prompt. It covers restarts, git, `PROGRESS.md`, `setup.sh`, Telegram (`agentctl say/ask`) and
-   finishing.
-2. [`tasks/rsi-aar/prompt.md`](tasks/rsi-aar/prompt.md): the first message.
-3. [`tasks/rsi-aar/TASK.md`](tasks/rsi-aar/TASK.md): **the task itself**. It covers the deliverables,
-   self-steering, resources and how to manage them, honesty and safety rules, and time. The copy in the
-   AAR's repo has `{{DEADLINE}}` filled in by `build_seed.py`.
-4. [`tasks/rsi-aar/hackathon.md`](tasks/rsi-aar/hackathon.md) and
-   [`tasks/rsi-aar/challenge.md`](tasks/rsi-aar/challenge.md): text of the hackathon page and the
-   organisers' problem statement, as of 2026-12-08.
-5. Tool help it reads at the start: `agentctl lab help` and `agentctl budget`, in
-   [`optimizer/runtime/agentctl`](optimizer/runtime/agentctl).
-6. Messages the runner sends during the run, all in
-   [`optimizer/runtime/runner.py`](optimizer/runtime/runner.py):
-   - "continue" nudges;
-   - pause and resume notes;
-   - two budget warnings near the end of the weekly budget (`budget_warnings`);
-   - the refusal of an early `agentctl done` (`refuse_early_done`);
-   - the final message when the weekly budget is used up;
-   - your Telegram messages.
-
-## Running it
-
-Everything runs from `optimizer/`. Secrets go in `optimizer/.env` (git-ignored; the template is
-`optimizer/.env.example`). See [`tasks/rsi-aar/README.md`](tasks/rsi-aar/README.md) for the launch command.
-
-| Command | What |
+| | |
 |---|---|
-| `./opt status rsi-aar` | State, pauses, plan usage |
-| `./opt logs rsi-aar [-f]` | What the AAR is doing |
-| `./opt lab` | Lab jobs, spending, budget left (`./opt lab --log JOB` for a job's output) |
-| `./opt pull rsi-aar` | Copy its work to `optimizer/pulled/rsi-aar/` |
-| `./opt stop rsi-aar` | Stop it |
-| `./opt budget --5h 80 --week 40` | Pause points |
+| [`PROCESS_REPORT.md`](PROCESS_REPORT.md) | The full story: timeline, costs, interventions, behaviours worth noting, what fell short, what to try next |
+| [`aar-output/`](aar-output/) | Everything the AAR produced, unchanged. Start with [`submission/report.md`](aar-output/submission/report.md) and its working log [`PROGRESS.md`](aar-output/PROGRESS.md) |
+| [`tasks/rsi-aar/`](tasks/rsi-aar/) | What it was told: the [task](tasks/rsi-aar/TASK.md), first prompt and each [operator intervention](tasks/rsi-aar/interventions/) |
+| [`docs/setup.md`](docs/setup.md) | The limits, how they were enforced, and how to run it |
+| [`optimizer/`](optimizer/) | The harness: Claude Code in a Modal sandbox that survives 5-hour usage windows, adapted from [APART_Judge](https://github.com/August-murr/APART_Judge) |
 
-The optimizer's design, tests and pitfalls: [`optimizer/README.md`](optimizer/README.md).
-
-## What existed before the hackathon
-
-- The optimizer was taken from [APART_Judge](https://github.com/August-murr/APART_Judge). Its core is
-  persistence, usage scheduling and Telegram.
-- Added during the hackathon week: the lab, the weekly end of a run, `agentctl budget`, the
-  account guard, and the task.
-- All research is done by the AAR during the week.
-
-## Status
-
-- Launched 2026-12-08 at about 15:50 UTC on Sonnet 5.5.
-- Switched to Opus 5.5 at about 19:20 UTC, after the operator stepped in to rebalance resources: see
-  [Operator interventions](tasks/rsi-aar/README.md#operator-interventions).
-- 2026-12-09 at about 07:45 UTC: resumed after waiting overnight on a question to the operator. Lab budget
-  raised to $25 and the agent told to keep using the plan (intervention 2).
+`aar-output/` leaves out the raw model generations, which include replies to harmful requests.
